@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: troflow
+      POSTGRES_USER: troflow
+      POSTGRES_PASSWORD: troflow_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U troflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    ports:
+      - "8787:8787"
+    environment:
+      PORT: 8787
+      TROFLOW_DB_PATH: /app/data/troflow.db
+      TROFLOW_AUTH_SECRET: local-dev-secret-change-in-production
+    volumes:
+      - troflow_data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  troflow_data:
